@@ -1,7 +1,10 @@
-/_old
+.old/
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 .Python
-__pycache__
+validation/outputs/
+validation/pages/
+validation/index.html
+.venv/

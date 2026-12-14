@@ -241,7 +241,13 @@ This is useful because a strategy can have a positive average alpha but still re
 ## Project structure
 
 ```text
-buying_the_dip_delivery/
+/
+├── index.html
+├── .gitignore
+├── README.md
+├── main.py
+├── requirements.txt
+├── config.yaml
 ├── buying_the_dip/
 │   ├── __init__.py
 │   ├── analytics.py
@@ -250,14 +256,15 @@ buying_the_dip_delivery/
 │   ├── models.py
 │   ├── portfolio.py
 │   ├── reporting.py
+│   ├── reporting_enhanced.py
 │   ├── scheduling.py
 │   └── strategies.py
-├── config.yaml
-├── config.offline.yaml
-├── main.py
-├── requirements.txt
-├── sample_cache/
-└── README.md
+├── data/
+├── validation/
+│   ├── config.yaml
+│   └── data/
+├── pages/
+└── outputs/
 ```
 
 ### Module responsibilities
@@ -321,20 +328,20 @@ This will:
 ### 2. Offline validation run
 
 ```bash
-python main.py --config config.offline.yaml
+python main.py --config validation/config.yaml
 ```
 
-The offline configuration is useful when you want to validate the full report-generation pipeline without depending on network availability. It uses the bundled CSV cache files in `sample_cache/` as fallback inputs. Those offline cache files are synthetic but follow the same date policy as the default YAML: 1950 for the long-history indices, later starts when appropriate, and post-Real data for Ibovespa.
+The validation configuration is useful when you want to validate the full report-generation pipeline without depending on network availability. It uses the bundled CSV files in `validation/data/` as fallback inputs. Those validation data files are synthetic but follow the same date policy as the default YAML: 1950 for the long-history indices, later starts when appropriate, and post-Real data for Ibovespa.
 
 ### 3. Open the reports
 
 After the run, open:
 
 ```text
-<report.output_directory>/index.html
+index.html
 ```
 
-That page is the report hub and links to the dedicated page for each index.
+That page is the report hub, at the project root. It links to the dedicated page for each index in `pages/`.
 
 ---
 
@@ -347,7 +354,7 @@ All runtime behavior is controlled through YAML.
 ```yaml
 project:
   title: "Buying the Dip Analysis"
-  output_directory: "./outputs/raw"
+  output_directory: "./outputs"
   log_level: "INFO"
 ```
 
@@ -403,7 +410,7 @@ Some providers use different symbols for the same index.
   provider_symbols:
     stooq: "^BVP"
     yahoo_finance: "^BVSP"
-  cache_path: "./data_cache/ibovespa.csv"
+  cache_path: "./data/ibovespa.csv"
   analysis_start_date: "1994-07-01"
 ```
 
@@ -421,7 +428,7 @@ You can also pass provider-specific options, for example for MarketWatch:
     marketwatch:
       instrument_type: "index"
       country_code: "XX"
-  cache_path: "./data_cache/stoxx_europe_600.csv"
+  cache_path: "./data/stoxx_europe_600.csv"
 ```
 
 
@@ -429,7 +436,7 @@ You can also pass provider-specific options, for example for MarketWatch:
 - name: "S&P 500"
   source_mode: "api_with_cache"
   symbol: "^GSPC"
-  cache_path: "./data_cache/sp500.csv"
+  cache_path: "./data/sp500.csv"
   analysis_start_date: "1950-01-01"
 ```
 
@@ -447,13 +454,13 @@ Use `simulation_start_date` only when you want the simulation windows to start l
   provider_symbols:
     stooq: "^BVP"
     yahoo_finance: "^BVSP"
-  cache_path: "./data_cache/ibovespa.csv"
+  cache_path: "./data/ibovespa.csv"
   analysis_start_date: "1994-07-01"
 
 - name: "S&P 500"
   source_mode: "api_with_cache"
   symbol: "^GSPC"
-  cache_path: "./data_cache/sp500.csv"
+  cache_path: "./data/sp500.csv"
   analysis_start_date: "1950-01-01"
 ```
 
@@ -568,7 +575,7 @@ horizons_years:
 
 ```yaml
 report:
-  output_directory: "./outputs/reports"
+  output_directory: "./pages"
   index_file_name: "index.html"
   table_precision: 4
   figure_dpi: 180
@@ -676,7 +683,7 @@ When raw exports are enabled, the pipeline writes one bundle per index.
 Each index gets its own directory, typically similar to:
 
 ```text
-outputs/raw/ibovespa/
+outputs/ibovespa/
 ```
 
 Inside that directory, the project may write files such as:
@@ -807,7 +814,7 @@ Keep these limitations in mind:
 For a GitHub repository, a practical workflow is:
 
 1. keep `config.yaml` as the main API-first setup;
-2. keep `config.offline.yaml` plus `sample_cache/` for reproducible offline validation;
+2. keep `validation/config.yaml` plus `validation/data/` for reproducible offline validation;
 3. commit the source code and configuration;
 4. decide whether generated outputs should be committed or ignored;
 5. document any new provider or strategy extensions directly in this README.

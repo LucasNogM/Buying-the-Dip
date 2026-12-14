@@ -152,7 +152,7 @@ class SimulationConfig:
 class ReportConfig:
     """HTML report configuration."""
 
-    output_directory: str = "./outputs/reports"
+    output_directory: str = "./pages"
     index_file_name: str = "index.html"
     table_precision: int = 4
     figure_dpi: int = 180

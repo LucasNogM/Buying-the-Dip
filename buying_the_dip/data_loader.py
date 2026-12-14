@@ -1003,7 +1003,7 @@ class IndexDataLoader:
         safe_name = _slugify(source.name)
         return (
             Path(self.config.project.output_directory)
-            / "data_cache"
+            / "data"
             / f"{safe_name}.csv"
         )
 

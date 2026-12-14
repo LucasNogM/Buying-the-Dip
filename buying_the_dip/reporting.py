@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import html
+import os
 from io import BytesIO
 from pathlib import Path
 
@@ -39,9 +40,16 @@ class HtmlReportBuilder:
         self.grid_color = "#475569"
 
     def build(self, results: list[IndexAnalysisResult]) -> Path:
-        """Generate the main report page and one HTML file per index."""
+        """Generate the main report page and one HTML file per index.
+
+        The index pages live in the configured report output directory
+        (``pages/`` by default) and the main page sits one level up, at the
+        project root, where GitHub Pages looks for ``index.html``.
+        """
         output_directory = Path(self.config.report.output_directory)
+        home_directory = output_directory.parent
         output_directory.mkdir(parents=True, exist_ok=True)
+        home_directory.mkdir(parents=True, exist_ok=True)
         generated_at = pd.Timestamp.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
         page_names = {
             result.index_name: f"{self._anchor_id(result.index_name)}.html"
@@ -49,17 +57,31 @@ class HtmlReportBuilder:
         }
 
         home_file_name = self.config.report.index_file_name
+        home_href = self._relative_href(
+            home_directory / home_file_name, output_directory
+        )
         for result in results:
-            page_html = self._build_index_page(result, generated_at, home_file_name)
+            page_html = self._build_index_page(result, generated_at, home_href)
             (output_directory / page_names[result.index_name]).write_text(
                 page_html,
                 encoding="utf-8",
             )
 
-        home_html = self._build_main_page(results, page_names, generated_at)
-        home_path = output_directory / home_file_name
+        page_hrefs = {
+            index_name: self._relative_href(
+                output_directory / page_name, home_directory
+            )
+            for index_name, page_name in page_names.items()
+        }
+        home_html = self._build_main_page(results, page_hrefs, generated_at)
+        home_path = home_directory / home_file_name
         home_path.write_text(home_html, encoding="utf-8")
         return home_path
+
+    @staticmethod
+    def _relative_href(target: Path, start: Path) -> str:
+        """Return the link path from one report file to another."""
+        return Path(os.path.relpath(target, start)).as_posix()
 
     def _build_main_page(
         self,

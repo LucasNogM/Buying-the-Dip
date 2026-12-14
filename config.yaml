@@ -1,6 +1,6 @@
 project:
   title: "Buying the Dip Analysis"
-  output_directory: "./outputs/raw"
+  output_directory: "./outputs"
   log_level: "INFO"
 
 data_api:
@@ -25,7 +25,7 @@ indices:
     provider_symbols:
       stooq: "^BVP"
       yahoo_finance: "^BVSP"
-    cache_path: "./data_cache/ibovespa.csv"
+    cache_path: "./data/ibovespa.csv"
     analysis_start_date: "1994-07-01"
 
   - name: "S&P 500"
@@ -36,7 +36,7 @@ indices:
       stooq: "^SPX"
       marketwatch: "spx"
       yahoo_finance: "^GSPC"
-    cache_path: "./data_cache/sp500.csv"
+    cache_path: "./data/sp500.csv"
     analysis_start_date: "1950-01-01"
 
   - name: "Dow Jones"
@@ -47,7 +47,7 @@ indices:
       stooq: "^DJI"
       marketwatch: "djia"
       yahoo_finance: "^DJI"
-    cache_path: "./data_cache/dow_jones.csv"
+    cache_path: "./data/dow_jones.csv"
     analysis_start_date: "1950-01-01"
 
   - name: "Nasdaq Composite"
@@ -58,7 +58,7 @@ indices:
       stooq: "^NDQ"
       marketwatch: "comp"
       yahoo_finance: "^IXIC"
-    cache_path: "./data_cache/nasdaq_composite.csv"
+    cache_path: "./data/nasdaq_composite.csv"
     analysis_start_date: "1950-01-01"
 
   - name: "STOXX Europe 600"
@@ -72,7 +72,7 @@ indices:
       marketwatch:
         instrument_type: "index"
         country_code: "XX"
-    cache_path: "./data_cache/stoxx_europe_600.csv"
+    cache_path: "./data/stoxx_europe_600.csv"
     analysis_start_date: "1950-01-01"
 
   - name: "Nikkei 225"
@@ -82,7 +82,7 @@ indices:
     provider_symbols:
       stooq: "^NKX"
       yahoo_finance: "^N225"
-    cache_path: "./data_cache/nikkei_225.csv"
+    cache_path: "./data/nikkei_225.csv"
     analysis_start_date: "1950-01-01"
 
   - name: "Shanghai Composite"
@@ -92,7 +92,7 @@ indices:
     provider_symbols:
       stooq: "^SHC"
       yahoo_finance: "000001.SS"
-    cache_path: "./data_cache/shanghai_composite.csv"
+    cache_path: "./data/shanghai_composite.csv"
     analysis_start_date: "1950-01-01"
 
 strategies:
@@ -136,7 +136,7 @@ simulation:
     annual_alpha_implementable: ["mean", "median"]
 
 report:
-  output_directory: "./outputs/reports"
+  output_directory: "./pages"
   index_file_name: "index.html"
   table_precision: 4
   figure_dpi: 180
