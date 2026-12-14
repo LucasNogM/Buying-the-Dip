@@ -1,0 +1,10 @@
+# type: description
+#
+# One line only. In English.
+# Types: feat  fix  refactor  docs  style  test  chore  perf  build  ci
+# Description: lowercase, imperative mood, no period at the end.
+#
+# Examples:
+#   feat: add camera follow for focused body
+#   fix: stop drawing orbit guides as spirals
+#   perf: draw once per screen frame while dragging
