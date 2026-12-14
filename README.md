@@ -1,5 +1,7 @@
 # Buying the Dip Analysis
 
+**Live report:** https://lucasnogm.github.io/Buying-the-Dip/
+
 A Python project to compare DCA with both **theoretical** and **implementable** Buying the Dip (BtD) approaches across multiple market indices in a single run:
 
 - **DCA** (Dollar-Cost Averaging)
