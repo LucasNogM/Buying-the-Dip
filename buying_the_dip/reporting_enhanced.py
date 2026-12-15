@@ -95,7 +95,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 <h2>General comparison</h2>
             </div>
             <p class="muted">
-                Side-by-side annualized-return comparison for DCA, original BtD, and periodic BtD.
+                Side-by-side annualized-return comparison for DCA, peak-based BtD, and fixed-window BtD.
                 The final row aggregates only alpha values across indices so the two BtD variants
                 can be compared directly at the portfolio-selection level.
             </p>
@@ -105,12 +105,12 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
 
         <section class="panel">
             <div class="section-title-row">
-                <h2>BtD theoretical vs implementable</h2>
+                <h2>Hindsight low vs 5% trigger</h2>
             </div>
             <p class="muted">
-                Full-sample comparison between hindsight BtD and live-executable BtD rules.
-                The implementation gap is the implementable annualized return minus the
-                corresponding theoretical annualized return.
+                Full-sample comparison of the hindsight-low reference and the configured
+                drawdown-trigger rule within each BtD family. The gap is trigger-rule return
+                minus hindsight-low return.
             </p>
             {implementability_table}
         </section>
@@ -120,7 +120,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 <h2>Consistency of advantage</h2>
             </div>
             <p class="muted">
-                Simulation-based robustness summary for periodic BtD versus DCA. Win rate is the
+                Simulation-based robustness summary for fixed-window BtD versus DCA. The hindsight-low and 5% trigger win rates are the
                 share of simulation windows with positive annual alpha, and the alpha-distribution
                 columns report p10 / median / p90.
             </p>
@@ -191,7 +191,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 <h2>Strategy comparison</h2>
             </div>
             <p class="muted">
-                Comparative view of DCA, theoretical BtD, and implementable BtD variants.
+                Comparison of DCA with Peak-based BtD and Fixed-window BtD, each using a hindsight-low or drawdown-trigger rule.
             </p>
             {strategy_table}
         </section>
@@ -201,17 +201,17 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 <h2>BtD alpha versus DCA</h2>
             </div>
             <p class="muted">
-                Alpha is reported for both theoretical and implementable BtD variants relative to DCA.
+                Alpha is reported for both hindsight-low and drawdown-trigger BtD variants relative to DCA.
             </p>
             {comparison_table}
         </section>
 
         <section class="panel">
             <div class="section-title-row">
-                <h2>BtD theoretical vs implementable</h2>
+                <h2>Hindsight low vs 5% trigger</h2>
             </div>
             <p class="muted">
-                Comparison of hindsight BtD and live-executable BtD for the same index.
+                Comparison of hindsight-low and drawdown-trigger results for the same index.
             </p>
             {implementability_table}
         </section>
@@ -239,119 +239,105 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
 """
 
     def _build_methodology_section(self) -> str:
-        """Render a direct explanation of the analytical methodology."""
+        """Render the simulation design, strategy rules, and result comparison."""
 
         dca_period = self.config.strategies.dca.period
         dca_anchor = self.config.strategies.dca.anchor
         periodic_window = self.config.strategies.btd_periodic.period_days
-        original_threshold = (
-            self.config.strategies.btd_original.implementable_drawdown_threshold_pct
-        )
-        periodic_threshold = (
-            self.config.strategies.btd_periodic.implementable_drawdown_threshold_pct
-        )
+        peak_threshold = self.config.strategies.btd_original.implementable_drawdown_threshold_pct
+        window_threshold = self.config.strategies.btd_periodic.implementable_drawdown_threshold_pct
         simulation_intervals = ", ".join(
             str(value) for value in self.config.simulation.contribution_intervals_days
         )
         simulation_horizons = ", ".join(
             str(value) for value in self.config.simulation.horizons_years
         )
+        simulation_start_windows = self.config.simulation.window_count
         return f"""
 <div class="methodology-grid">
     <article class="method-card">
-        <h3>1. Data and preprocessing</h3>
+        <h3>1. Simulation design</h3>
         <p>
-            Each index is downloaded with the API-first loader using the maximum available
-            daily history that the selected providers expose. The raw history is cached as CSV,
-            cleaned, sorted by date, deduplicated, and filtered to positive prices before the
-            analysis begins.
+            The robustness sweep varies contribution intervals of <strong>{html.escape(simulation_intervals)} days</strong>
+            and investment horizons of <strong>{html.escape(simulation_horizons)} years</strong>.
+            For each interval and horizon, it evaluates up to <strong>{simulation_start_windows}</strong>
+            start windows across each index's available history.
+        </p>
+        <p>
+            A period is the spacing between contributions. A horizon is the length of one
+            simulated investment window.
         </p>
     </article>
 
     <article class="method-card">
-        <h3>2. Baseline strategy</h3>
+        <h3>2. Data preparation</h3>
         <p>
-            <strong>DCA</strong> contributes on a fixed schedule defined in the configuration.
-            In the current setup, the main backtest uses <strong>{html.escape(str(dca_period))}</strong>
-            contributions anchored at <strong>{html.escape(str(dca_anchor))}</strong>.
+            Each index uses its available daily closing-price history. Dates are parsed and
+            sorted, duplicate dates are removed, and missing or non-positive prices are excluded.
+            Each analysis uses the available start and end dates for that index.
         </p>
     </article>
 
     <article class="method-card">
-        <h3>3. Theoretical BtD</h3>
+        <h3>3. DCA baseline and contributions</h3>
         <p>
-            <strong>Original BtD (theoretical)</strong> waits for the full segment between two
-            all-time highs to be known and then allocates at that segment's lowest close.
-            <strong>Periodic BtD (theoretical)</strong> does the same inside fixed windows; in the
-            main backtest the default window is <strong>{periodic_window} days</strong>.
-        </p>
-        <div class="method-example">
-            These rules are intentionally optimistic because they pick the minimum close only after
-            the whole segment or window is already complete.
-        </div>
-    </article>
-
-    <article class="method-card">
-        <h3>4. Implementable BtD</h3>
-        <p>
-            <strong>Original BtD (implementable)</strong> buys on the <em>first</em> day after a new
-            all-time high where the drawdown versus that high reaches
-            <strong>{original_threshold * 100:.1f}%</strong> or more.
-        </p>
-        <p>
-            <strong>Periodic BtD (implementable)</strong> buys on the <em>first</em> day inside each
-            window where the drawdown from the running in-window peak reaches
-            <strong>{periodic_threshold * 100:.1f}%</strong> or more. If that threshold is never hit,
-            the strategy falls back to the window end when
-            <code>implementable_fallback_to_window_end: true</code>.
+            DCA contributes every <strong>{html.escape(str(dca_period))}</strong> at
+            <strong>{html.escape(str(dca_anchor))}</strong>. Its linear cash mode accrues
+            capital between contribution dates; uninvested cash stays idle until the next
+            scheduled investment and does not earn the index return.
         </p>
     </article>
 
     <article class="method-card">
-        <h3>5. Wealth, return, annualization, and alpha</h3>
+        <h3>4. Peak-based BtD: Hindsight low</h3>
         <p>
-            Portfolio wealth is the sum of the invested component that compounds with the index
-            and any idle cash that has not yet been deployed. Final return is visible wealth divided
-            by capital made available over time, minus one.
-        </p>
-        <div class="formula-box">
-            Annualized return = (1 + total return)^(1 / years) - 1
-        </div>
-        <div class="formula-box">
-            Alpha = annualized return of strategy A - annualized return of DCA
-        </div>
-    </article>
-
-    <article class="method-card">
-        <h3>6. BtD theoretical vs implementable</h3>
-        <p>
-            The theoretical-versus-implementable section measures the <strong>implementation gap</strong>.
-            In the reports, that gap is shown as implementable annualized return minus theoretical
-            annualized return, so negative values mean that the live-executable rule gave back part
-            of the hindsight advantage.
+            The price history is divided into cycles between successive all-time highs.
+            After each cycle is complete, the rule selects its lowest daily close and allocates
+            the available capital there. The cycle low is only known afterward, so this is a
+            hindsight reference.
         </p>
     </article>
 
     <article class="method-card">
-        <h3>7. Simulation grid and consistency of advantage</h3>
+        <h3>5. Peak-based BtD: {peak_threshold * 100:g}% trigger</h3>
         <p>
-            The simulation section compares periodic DCA, theoretical periodic BtD, and implementable
-            periodic BtD across multiple contribution intervals and investment horizons. In this
-            configuration, the tested intervals are <strong>{html.escape(simulation_intervals)} days</strong>
-            and the tested horizons are <strong>{html.escape(simulation_horizons)} years</strong>.
+            The rule tracks the latest all-time high and buys on the first subsequent close
+            that is at least <strong>{peak_threshold * 100:g}%</strong> below that high.
+            It uses only information available on the decision date and does not wait for the
+            later cycle low.
+        </p>
+    </article>
+
+    <article class="method-card">
+        <h3>6. Fixed-window BtD: Hindsight low</h3>
+        <p>
+            Time is divided into fixed windows of <strong>{periodic_window} days</strong> in the
+            main backtest. Once a window ends, the rule selects its lowest daily close and
+            allocates the contribution there. This is also a hindsight reference.
+        </p>
+    </article>
+
+    <article class="method-card">
+        <h3>7. Fixed-window BtD: {window_threshold * 100:g}% trigger</h3>
+        <p>
+            Within each fixed window, the rule tracks the running high and buys at the first
+            close that is at least <strong>{window_threshold * 100:g}%</strong> below it. If the
+            threshold is not reached, it buys at the window end. Cash is available on scheduled
+            contribution dates rather than accruing continuously.
+        </p>
+    </article>
+
+    <article class="method-card">
+        <h3>8. Comparing results</h3>
+        <p>
+            Visible wealth includes invested holdings and any idle cash. Total return compares
+            final visible wealth with capital made available; annualized return adjusts for the
+            length of each period. Alpha is strategy return minus DCA return. The trigger-rule
+            gap is trigger-rule return minus hindsight-low return.
         </p>
         <p>
-            <strong>Period</strong> is the spacing between contributions, expressed in days.
-            Example: a 30-day period means new capital is added every 30 days.
-            <strong>Horizon</strong> is the total length of each simulated backtest window,
-            expressed in years. Example: a 5-year horizon means the strategy is evaluated from a
-            chosen start date through the next five years.
-        </p>
-        <p>
-            <strong>Win rate</strong> is the share of simulated windows where annual alpha is positive.
-            The alpha-distribution summaries report <strong>p10 / median / p90</strong>, which makes it
-            easier to see whether the apparent advantage is broad-based or concentrated in a few
-            unusually strong windows.
+            In the simulations, win rate is the share of windows with positive annual alpha.
+            The p10 / median / p90 values show how results vary across those windows.
         </p>
     </article>
 </div>
@@ -372,7 +358,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 ),
             ),
             (
-                "Original theoretical alpha vs DCA",
+                "Peak-based BtD (Hindsight low) alpha vs DCA",
                 self._format_percent_or_na(
                     result.original_vs_dca.annual_alpha
                     if result.original_vs_dca is not None
@@ -380,7 +366,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 ),
             ),
             (
-                "Original implementable alpha vs DCA",
+                "Peak-based BtD (5% trigger) alpha vs DCA",
                 self._format_percent_or_na(
                     result.original_implementable_vs_dca.annual_alpha
                     if result.original_implementable_vs_dca is not None
@@ -388,7 +374,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 ),
             ),
             (
-                "Periodic theoretical alpha vs DCA",
+                "Fixed-window BtD (Hindsight low) alpha vs DCA",
                 self._format_percent_or_na(
                     result.periodic_vs_dca.annual_alpha
                     if result.periodic_vs_dca is not None
@@ -396,7 +382,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 ),
             ),
             (
-                "Periodic implementable alpha vs DCA",
+                "Fixed-window BtD (5% trigger) alpha vs DCA",
                 self._format_percent_or_na(
                     result.periodic_implementable_vs_dca.annual_alpha
                     if result.periodic_implementable_vs_dca is not None
@@ -404,7 +390,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 ),
             ),
             (
-                "Implementable periodic win rate",
+                "Fixed-window 5% trigger win rate",
                 self._format_percent_or_na(periodic_consistency.get("win_rate")),
             ),
         ]
@@ -455,26 +441,26 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
             rows.append(
                 {
                     "Index": result.index_name,
-                    "Original theoretical annualized return": self._format_percent_or_na(
+                    "Peak-based hindsight annualized return": self._format_percent_or_na(
                         self._strategy_annualized_return(result, "original")
                     ),
-                    "Original implementable annualized return": self._format_percent_or_na(
+                    "Peak-based BtD (5% trigger) annualized return": self._format_percent_or_na(
                         self._strategy_annualized_return(result, "original_implementable")
                     ),
-                    "Original implementation gap": self._format_percent_or_na(
+                    "Peak-based trigger-rule gap": self._format_percent_or_na(
                         self._annualized_gap(
                             result,
                             result.btd_original_implementable,
                             result.btd_original,
                         )
                     ),
-                    "Periodic theoretical annualized return": self._format_percent_or_na(
+                    "Fixed-window hindsight annualized return": self._format_percent_or_na(
                         self._strategy_annualized_return(result, "periodic")
                     ),
-                    "Periodic implementable annualized return": self._format_percent_or_na(
+                    "Fixed-window BtD (5% trigger) annualized return": self._format_percent_or_na(
                         self._strategy_annualized_return(result, "periodic_implementable")
                     ),
-                    "Periodic implementation gap": self._format_percent_or_na(
+                    "Fixed-window trigger-rule gap": self._format_percent_or_na(
                         self._annualized_gap(
                             result,
                             result.btd_periodic_implementable,
@@ -505,16 +491,16 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 {
                     "Index": result.index_name,
                     "Simulation windows": self._format_count(theoretical.get("count")),
-                    "Theoretical win rate": self._format_percent_or_na(
+                    "Hindsight low win rate": self._format_percent_or_na(
                         theoretical.get("win_rate")
                     ),
-                    "Theoretical alpha distribution": self._format_distribution_text(
+                    "Hindsight low alpha distribution": self._format_distribution_text(
                         theoretical
                     ),
-                    "Implementable win rate": self._format_percent_or_na(
+                    "5% trigger win rate": self._format_percent_or_na(
                         implementable.get("win_rate")
                     ),
-                    "Implementable alpha distribution": self._format_distribution_text(
+                    "5% trigger alpha distribution": self._format_distribution_text(
                         implementable
                     ),
                 }
@@ -530,7 +516,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
         rows: list[dict[str, str]] = []
         rows.append(
             self._implementation_gap_row(
-                variant_label="Original BtD",
+                variant_label="Peak-based BtD",
                 result=result,
                 theoretical_output=result.btd_original,
                 implementable_output=result.btd_original_implementable,
@@ -540,7 +526,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
         )
         rows.append(
             self._implementation_gap_row(
-                variant_label="Periodic BtD",
+                variant_label="Fixed-window BtD",
                 result=result,
                 theoretical_output=result.btd_periodic,
                 implementable_output=result.btd_periodic_implementable,
@@ -573,19 +559,19 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
         )
         return {
             "Variant": variant_label,
-            "Theoretical annualized return": self._format_percent_or_na(
+            "Hindsight low annualized return": self._format_percent_or_na(
                 theoretical_return
             ),
-            "Implementable annualized return": self._format_percent_or_na(
+            "5% trigger annualized return": self._format_percent_or_na(
                 implementable_return
             ),
-            "Implementation gap": self._format_percent_or_na(
+            "Trigger-rule gap": self._format_percent_or_na(
                 self._difference(implementable_return, theoretical_return)
             ),
-            "Theoretical alpha vs DCA": self._format_percent_or_na(
+            "Hindsight low alpha vs DCA": self._format_percent_or_na(
                 theoretical_vs_dca.annual_alpha if theoretical_vs_dca else None
             ),
-            "Implementable alpha vs DCA": self._format_percent_or_na(
+            "5% trigger alpha vs DCA": self._format_percent_or_na(
                 implementable_vs_dca.annual_alpha if implementable_vs_dca else None
             ),
             "Alpha gap": self._format_percent_or_na(
@@ -598,10 +584,10 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                     else None,
                 )
             ),
-            "Theoretical contributions": self._format_count(
+            "Hindsight low contributions": self._format_count(
                 theoretical_output.contribution_count if theoretical_output else None
             ),
-            "Implementable contributions": self._format_count(
+            "5% trigger contributions": self._format_count(
                 implementable_output.contribution_count if implementable_output else None
             ),
         }
@@ -622,11 +608,11 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
         )
         figures: list[str] = [
             self._figure_card(
-                "Mean annual alpha by interval and horizon (theoretical)",
+                "Mean annual alpha by interval and horizon (hindsight low)",
                 self._plot_simulation_metric_heatmap(
                     result.simulation,
                     "annual_alpha_theoretical_mean",
-                    "Mean annual alpha (theoretical)",
+                    "Mean annual alpha (hindsight low)",
                 ),
                 wide=True,
             ),
@@ -635,16 +621,16 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 self._plot_simulation_metric_lines(
                     result.simulation,
                     "annual_alpha_theoretical_mean",
-                    "Mean annual alpha by horizon (theoretical)",
+                    "Mean annual alpha by horizon (hindsight low)",
                 ),
                 wide=True,
             ),
             self._figure_card(
-                "Win rate by interval and horizon (theoretical)",
+                "Win rate by interval and horizon (hindsight low)",
                 self._plot_simulation_metric_heatmap(
                     result.simulation,
                     "theoretical_win_rate",
-                    "Win rate (theoretical)",
+                    "Win rate (hindsight low)",
                 ),
                 wide=True,
             ),
@@ -654,29 +640,29 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
             figures.extend(
                 [
                     self._figure_card(
-                        "Mean annual alpha by interval and horizon (implementable)",
+                        "Mean annual alpha by interval and horizon (5% trigger)",
                         self._plot_simulation_metric_heatmap(
                             result.simulation,
                             "annual_alpha_implementable_mean",
-                            "Mean annual alpha (implementable)",
+                            "Mean annual alpha (5% trigger)",
                         ),
                         wide=True,
                     ),
                     self._figure_card(
-                        "Mean annual alpha as the horizon increases (implementable)",
+                        "Mean annual alpha as the horizon increases (5% trigger)",
                         self._plot_simulation_metric_lines(
                             result.simulation,
                             "annual_alpha_implementable_mean",
-                            "Mean annual alpha by horizon (implementable)",
+                            "Mean annual alpha by horizon (5% trigger)",
                         ),
                         wide=True,
                     ),
                     self._figure_card(
-                        "Win rate by interval and horizon (implementable)",
+                        "Win rate by interval and horizon (5% trigger)",
                         self._plot_simulation_metric_heatmap(
                             result.simulation,
                             "implementable_win_rate",
-                            "Win rate (implementable)",
+                            "Win rate (5% trigger)",
                         ),
                         wide=True,
                     ),
@@ -690,7 +676,7 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
         <h2>Simulation</h2>
     </div>
     <p class="muted">
-        Periodic DCA, theoretical periodic BtD, and implementable periodic BtD are simulated over
+        Periodic DCA and both Fixed-window BtD rules are simulated over
         the configured horizons and intervals. The summary table shows the strongest combinations,
         while the consistency table aggregates win rate and alpha distribution by investment period.
     </p>
@@ -724,19 +710,19 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                     "Horizon (years)": f"{int(row['horizon_years'])}",
                     "Investment period (days)": f"{int(row['contribution_interval_days'])}",
                     "Windows": self._format_count(row.get("window_count")),
-                    "Theoretical mean alpha": self._format_percent_or_na(
+                    "Hindsight-low mean alpha": self._format_percent_or_na(
                         row.get("annual_alpha_theoretical_mean")
                     ),
-                    "Theoretical win rate": self._format_percent_or_na(
+                    "Hindsight low win rate": self._format_percent_or_na(
                         row.get("theoretical_win_rate")
                     ),
-                    "Implementable mean alpha": self._format_percent_or_na(
+                    "5% trigger mean alpha": self._format_percent_or_na(
                         row.get("annual_alpha_implementable_mean")
                     ),
-                    "Implementable win rate": self._format_percent_or_na(
+                    "5% trigger win rate": self._format_percent_or_na(
                         row.get("implementable_win_rate")
                     ),
-                    "Implementation alpha gap": self._format_percent_or_na(
+                    "Trigger-rule alpha gap": self._format_percent_or_na(
                         row.get("implementable_minus_theoretical_annual_alpha_mean")
                     ),
                 }
@@ -761,16 +747,16 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
                 {
                     "Investment period (days)": f"{int(interval_days)}",
                     "Simulation windows": self._format_count(theoretical.get("count")),
-                    "Theoretical win rate": self._format_percent_or_na(
+                    "Hindsight low win rate": self._format_percent_or_na(
                         theoretical.get("win_rate")
                     ),
-                    "Theoretical alpha distribution": self._format_distribution_text(
+                    "Hindsight low alpha distribution": self._format_distribution_text(
                         theoretical
                     ),
-                    "Implementable win rate": self._format_percent_or_na(
+                    "5% trigger win rate": self._format_percent_or_na(
                         implementable.get("win_rate")
                     ),
-                    "Implementable alpha distribution": self._format_distribution_text(
+                    "5% trigger alpha distribution": self._format_distribution_text(
                         implementable
                     ),
                 }

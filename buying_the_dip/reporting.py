@@ -148,7 +148,7 @@ class HtmlReportBuilder:
                 <h2>General comparison</h2>
             </div>
             <p class="muted">
-                Side-by-side annualized-return comparison for DCA, original BtD, and periodic BtD.
+                Side-by-side annualized-return comparison for DCA, peak-based BtD, and fixed-window BtD.
                 The final row aggregates only alpha values across indices so the two BtD variants
                 can be compared directly at the portfolio-selection level.
             </p>
@@ -281,7 +281,7 @@ class HtmlReportBuilder:
                 self._format_percent(float(np.nanmean(dca_returns))),
             ),
             (
-                "Average original BtD annualized return",
+                "Average peak-based BtD annualized return",
                 (
                     self._format_percent(float(np.nanmean(original_returns)))
                     if original_returns
@@ -289,7 +289,7 @@ class HtmlReportBuilder:
                 ),
             ),
             (
-                "Average periodic BtD annualized return",
+                "Average fixed-window BtD annualized return",
                 (
                     self._format_percent(float(np.nanmean(periodic_returns)))
                     if periodic_returns
@@ -360,16 +360,16 @@ class HtmlReportBuilder:
                     "DCA annualized return": self._format_percent(
                         self._annualized_return(result.dca.final_return, result.input_data)
                     ),
-                    "Original BtD annualized return": self._format_percent_or_na(
+                    "Peak-based BtD (Hindsight low) annualized return": self._format_percent_or_na(
                         self._strategy_annualized_return(result, "original")
                     ),
-                    "Original BtD alpha vs DCA": self._format_percent_or_na(
+                    "Peak-based BtD (Hindsight low) alpha vs DCA": self._format_percent_or_na(
                         original_alpha
                     ),
-                    "Periodic BtD annualized return": self._format_percent_or_na(
+                    "Fixed-window BtD (Hindsight low) annualized return": self._format_percent_or_na(
                         self._strategy_annualized_return(result, "periodic")
                     ),
-                    "Periodic BtD alpha vs DCA": self._format_percent_or_na(
+                    "Fixed-window BtD (Hindsight low) alpha vs DCA": self._format_percent_or_na(
                         periodic_alpha
                     ),
                 }
@@ -379,14 +379,14 @@ class HtmlReportBuilder:
             {
                 "Index": "<strong>Cross-index mean alpha</strong>",
                 "DCA annualized return": "&mdash;",
-                "Original BtD annualized return": "&mdash;",
-                "Original BtD alpha vs DCA": (
+                "Peak-based BtD (Hindsight low) annualized return": "&mdash;",
+                "Peak-based BtD (Hindsight low) alpha vs DCA": (
                     f"<strong>{self._format_percent(float(np.nanmean(original_alphas)))}</strong>"
                     if original_alphas
                     else "<strong>N/A</strong>"
                 ),
-                "Periodic BtD annualized return": "&mdash;",
-                "Periodic BtD alpha vs DCA": (
+                "Fixed-window BtD (Hindsight low) annualized return": "&mdash;",
+                "Fixed-window BtD (Hindsight low) alpha vs DCA": (
                     f"<strong>{self._format_percent(float(np.nanmean(periodic_alphas)))}</strong>"
                     if periodic_alphas
                     else "<strong>N/A</strong>"
@@ -429,18 +429,18 @@ class HtmlReportBuilder:
             <strong>{html.escape(str(dca_anchor))}</strong>.
         </p>
         <p>
-            <strong>Original BtD</strong> splits the series into segments delimited by
+            <strong>Peak-based BtD (Hindsight low)</strong> splits the series into segments delimited by
             new all-time highs and allocates at the lowest close inside each completed
             segment.
         </p>
         <p>
-            <strong>Periodic BtD</strong> splits time into fixed windows and allocates at
+            <strong>Fixed-window BtD (Hindsight low)</strong> splits time into fixed windows and allocates at
             the lowest close inside each window. In the main backtest, the default
             window is <strong>{periodic_window} days</strong>.
         </p>
         <div class="method-example">
             Example: if a 30-day window has closes 100, 98, 95, 97, and 99,
-            periodic BtD allocates on the 95 close, while DCA allocates on its
+            Fixed-window BtD (Hindsight low) allocates on the 95 close, while DCA allocates on its
             scheduled day regardless of where the minimum occurred.
         </div>
     </article>
@@ -481,7 +481,7 @@ class HtmlReportBuilder:
     <article class="method-card">
         <h3>5. Simulation grid</h3>
         <p>
-            The simulation section compares <strong>periodic BtD</strong> and
+            The simulation section compares <strong>fixed-window BtD</strong> and
             <strong>periodic DCA</strong> across multiple contribution intervals and
             investment horizons. In this configuration, the tested intervals are
             <strong>{html.escape(simulation_intervals)} days</strong> and the tested
@@ -498,7 +498,7 @@ class HtmlReportBuilder:
             For each horizon, the code samples multiple evenly spaced start points over
             the available history, runs both strategies inside each window, and then
             aggregates the resulting annual alpha. The heatmap shows mean annual alpha:
-            values above zero favor periodic BtD; values below zero favor periodic DCA.
+            values above zero favor fixed-window BtD; values below zero favor periodic DCA.
         </p>
     </article>
 
@@ -507,8 +507,8 @@ class HtmlReportBuilder:
         <p>
             Both BtD variants are built with <strong>ex-post minima</strong>. In other
             words, the code identifies the lowest close only after the full segment or
-            window is known. This makes the BtD results a hindsight benchmark for dip
-            timing, not a directly live-executable rule as written.
+            window is known. The hindsight-low labels identify the reference rules; the 5% trigger rules use only
+            information available at the time of each decision.
         </p>
         <p>
             The reports also exclude transaction costs, taxes, slippage, spreads, and
@@ -526,10 +526,10 @@ class HtmlReportBuilder:
 <article class="summary-card">
     <h3>{html.escape(result.index_name)}</h3>
     <p><strong>DCA annualized return:</strong> {html.escape(self._format_percent(self._annualized_return(result.dca.final_return, result.input_data)))}</p>
-    <p><strong>Original BtD annualized return:</strong> {html.escape(self._format_percent_or_na(self._strategy_annualized_return(result, 'original')))}</p>
-    <p><strong>Original BtD alpha vs DCA:</strong> {html.escape(self._format_percent_or_na(result.original_vs_dca.annual_alpha if result.original_vs_dca is not None else None))}</p>
-    <p><strong>Periodic BtD annualized return:</strong> {html.escape(self._format_percent_or_na(self._strategy_annualized_return(result, 'periodic')))}</p>
-    <p><strong>Periodic BtD alpha vs DCA:</strong> {html.escape(self._format_percent_or_na(result.periodic_vs_dca.annual_alpha if result.periodic_vs_dca is not None else None))}</p>
+    <p><strong>Peak-based BtD (Hindsight low) annualized return:</strong> {html.escape(self._format_percent_or_na(self._strategy_annualized_return(result, 'original')))}</p>
+    <p><strong>Peak-based BtD (Hindsight low) alpha vs DCA:</strong> {html.escape(self._format_percent_or_na(result.original_vs_dca.annual_alpha if result.original_vs_dca is not None else None))}</p>
+    <p><strong>Fixed-window BtD (Hindsight low) annualized return:</strong> {html.escape(self._format_percent_or_na(self._strategy_annualized_return(result, 'periodic')))}</p>
+    <p><strong>Fixed-window BtD (Hindsight low) alpha vs DCA:</strong> {html.escape(self._format_percent_or_na(result.periodic_vs_dca.annual_alpha if result.periodic_vs_dca is not None else None))}</p>
     <a class="button-link" href="{html.escape(href)}">Open report</a>
 </article>
 """
@@ -544,13 +544,13 @@ class HtmlReportBuilder:
                 ),
             ),
             (
-                "Original BtD annualized return",
+                "Peak-based BtD (Hindsight low) annualized return",
                 self._format_percent_or_na(
                     self._strategy_annualized_return(result, "original")
                 ),
             ),
             (
-                "Original BtD alpha vs DCA",
+                "Peak-based BtD (Hindsight low) alpha vs DCA",
                 self._format_percent_or_na(
                     result.original_vs_dca.annual_alpha
                     if result.original_vs_dca is not None
@@ -558,13 +558,13 @@ class HtmlReportBuilder:
                 ),
             ),
             (
-                "Periodic BtD annualized return",
+                "Fixed-window BtD (Hindsight low) annualized return",
                 self._format_percent_or_na(
                     self._strategy_annualized_return(result, "periodic")
                 ),
             ),
             (
-                "Periodic BtD alpha vs DCA",
+                "Fixed-window BtD (Hindsight low) alpha vs DCA",
                 self._format_percent_or_na(
                     result.periodic_vs_dca.annual_alpha
                     if result.periodic_vs_dca is not None
@@ -628,7 +628,7 @@ class HtmlReportBuilder:
         <h2>Simulation</h2>
     </div>
     <p class="muted">
-        Periodic DCA and periodic BtD are simulated over the configured horizons and intervals.
+        Periodic DCA and fixed-window BtD are simulated over the configured horizons and intervals.
     </p>
     <div class="figure-grid">{figures}</div>
     {simulation_table}
@@ -664,7 +664,7 @@ class HtmlReportBuilder:
             figures.extend(
                 [
                     self._figure_card(
-                        "Price and contributions: DCA vs. original BtD",
+                        "Price and contributions: DCA vs. peak-based BtD (hindsight low)",
                         self._plot_price_and_signals(
                             result.input_data,
                             [result.dca, result.btd_original],
@@ -672,11 +672,11 @@ class HtmlReportBuilder:
                         ),
                     ),
                     self._figure_card(
-                        "Wealth: DCA vs. original BtD",
+                        "Wealth: DCA vs. peak-based BtD (hindsight low)",
                         self._plot_wealth_comparison([result.dca, result.btd_original]),
                     ),
                     self._figure_card(
-                        "Relative advantage: original BtD vs. DCA",
+                        "Relative advantage: peak-based BtD (hindsight low) vs. DCA",
                         self._plot_relative_advantage(result.original_vs_dca),
                     ),
                 ]
@@ -685,7 +685,7 @@ class HtmlReportBuilder:
             figures.extend(
                 [
                     self._figure_card(
-                        "Price and contributions: DCA vs. periodic BtD",
+                        "Price and contributions: DCA vs. fixed-window BtD (hindsight low)",
                         self._plot_price_and_signals(
                             result.input_data,
                             [result.dca, result.btd_periodic],
@@ -693,11 +693,11 @@ class HtmlReportBuilder:
                         ),
                     ),
                     self._figure_card(
-                        "Wealth: DCA vs. periodic BtD",
+                        "Wealth: DCA vs. fixed-window BtD (hindsight low)",
                         self._plot_wealth_comparison([result.dca, result.btd_periodic]),
                     ),
                     self._figure_card(
-                        "Relative advantage: periodic BtD vs. DCA",
+                        "Relative advantage: fixed-window BtD (hindsight low) vs. DCA",
                         self._plot_relative_advantage(result.periodic_vs_dca),
                     ),
                 ]

@@ -2,13 +2,13 @@
 
 **Live report:** https://lucasnogm.github.io/Buying-the-Dip/
 
-A Python project to compare DCA with both **theoretical** and **implementable** Buying the Dip (BtD) approaches across multiple market indices in a single run:
+A Python project to compare dollar-cost averaging (DCA) with two Buy the Dip (BtD) families across multiple market indices. Each family has a hindsight-low version and a threshold-trigger version:
 
 - **DCA** (Dollar-Cost Averaging)
-- **BtD Original (Theoretical)**: buys the local minimum inside each completed all-time-high reset segment
-- **BtD Original (Implementable)**: buys the first drawdown after an all-time high once a configurable threshold is reached
-- **BtD Periodic (Theoretical)**: buys the local minimum inside each fixed investment window
-- **BtD Periodic (Implementable)**: buys the first in-window drawdown once a configurable threshold is reached
+- **Peak-based BtD (Hindsight low)**: buys the lowest close in each completed cycle between all-time highs
+- **Peak-based BtD (5% trigger)**: buys when price first falls by the configured threshold from the latest all-time high
+- **Fixed-window BtD (Hindsight low)**: buys the lowest close in each fixed investment window
+- **Fixed-window BtD (5% trigger)**: buys when price first falls by the configured threshold from the running high within a window
 
 The codebase is fully refactored into classes, uses YAML configuration, downloads data from an API first, caches it as CSV, falls back to local cache when needed, exports raw analytical outputs, and generates dark-theme HTML reports:
 
@@ -25,7 +25,7 @@ The codebase is fully refactored into classes, uses YAML configuration, download
 - [Strategy definitions](#strategy-definitions)
 - [Methodology at a glance](#methodology-at-a-glance)
 - [Important interpretation caveat](#important-interpretation-caveat)
-- [BtD theoretical vs implementable](#btd-theoretical-vs-implementable)
+- [Hindsight low vs 5% trigger](#hindsight-low-vs-5-trigger)
 - [Consistency of advantage](#consistency-of-advantage)
 - [Project structure](#project-structure)
 - [Requirements](#requirements)
@@ -75,41 +75,41 @@ Examples:
 
 The schedule is configurable in `strategies.dca.period` and `strategies.dca.anchor`.
 
-### 2. BtD Original (Theoretical)
+### 2. Peak-based BtD: Hindsight low
 
-The theoretical original Buying the Dip implementation works like this:
+The peak-based hindsight-low rule works like this:
 
 1. compute the running all-time high;
 2. split the price series into segments delimited by new highs;
 3. in each completed segment, find the **lowest close**;
 4. allocate the available capital at that lowest close.
 
-### 3. BtD Original (Implementable)
+### 3. Peak-based BtD: 5% trigger
 
-The implementable original BtD rule uses only information available at the decision date:
+The peak-based trigger rule uses only information available at the decision date:
 
 1. compute the most recent all-time high;
 2. wait for the first close that is below that high by at least a configurable drawdown threshold;
 3. allocate on that first threshold hit.
 
-### 4. BtD Periodic (Theoretical)
+### 4. Fixed-window BtD: Hindsight low
 
-The theoretical periodic Buying the Dip implementation works like this:
+The fixed-window hindsight-low rule works like this:
 
 1. split time into fixed windows such as 15, 30, 45, 60, 90, or 120 days;
 2. inside each window, find the **lowest close**;
 3. allocate the available capital at that lowest close.
 
-### 5. BtD Periodic (Implementable)
+### 5. Fixed-window BtD: 5% trigger
 
-The implementable periodic BtD rule works like this:
+The fixed-window trigger rule works like this:
 
 1. split time into fixed windows such as 15, 30, 45, 60, 90, or 120 days;
 2. track the running peak inside each window;
 3. allocate on the first day where the drawdown from that running peak reaches the configured threshold;
 4. optionally fall back to the end of the window if the threshold is never hit.
 
-This project treats DCA as the **baseline** and measures all BtD variants relative to it.
+This project treats DCA as the **baseline** and measures both BtD families against it.
 
 ---
 
@@ -170,7 +170,7 @@ Interpretation:
 
 ### Simulation grid
 
-The simulation section compares **periodic DCA** and **periodic BtD** across multiple settings.
+The simulation section compares periodic DCA with **fixed-window BtD** across multiple settings.
 
 In the current default configuration, the sweep uses:
 
@@ -188,12 +188,12 @@ For each combination, the code samples multiple windows across the full history 
 
 ## Important interpretation caveat
 
-The project now distinguishes between **theoretical** BtD and **implementable** BtD.
+The project separates **hindsight-low estimates** from **threshold-trigger rules** within each BtD family.
 
-- **Theoretical BtD** uses ex-post minima. It identifies the minimum price **after the full segment or full window is known**.
-- **Implementable BtD** uses only information available at the decision date and therefore behaves like a live-executable rule.
+- **Hindsight low** uses the minimum price after the full cycle or window is known.
+- **5% trigger** uses only information available at the decision date and buys when the configured drawdown threshold is first reached.
 
-This makes the theoretical outputs useful as analytical timing benchmarks, while the implementable outputs are a more realistic reference for deployable rules.
+The hindsight-low results are optimistic reference points; the trigger rules represent decisions that could be made while the market is unfolding.
 
 In addition, the project does **not** model:
 
@@ -208,21 +208,21 @@ So the BtD results should be interpreted as a clean comparative research exercis
 
 ---
 
-## BtD theoretical vs implementable
+## Hindsight low vs 5% trigger
 
-The reports include a dedicated comparison between the hindsight and live-executable versions of BtD.
+The reports compare the hindsight-low and trigger-rule versions within each BtD family.
 
-The key metric is the **implementation gap**:
+The key metric is the **trigger-rule gap**:
 
 ```text
-implementation gap = implementable annualized return - theoretical annualized return
+trigger-rule gap = 5% trigger annualized return - hindsight-low annualized return
 ```
 
 Interpretation:
 
-- negative implementation gap: the live-executable rule gave back part of the hindsight advantage;
-- zero implementation gap: the implementable rule matched the theoretical rule;
-- positive implementation gap: the implementable rule outperformed the hindsight benchmark, which is rare but possible in some samples.
+- negative trigger-rule gap: the trigger rule returned less than the hindsight-low reference;
+- zero trigger-rule gap: the trigger rule matched the hindsight-low reference;
+- positive trigger-rule gap: the trigger rule outperformed the hindsight-low reference, which can occur in some samples.
 
 ---
 
@@ -234,7 +234,7 @@ The reports now include:
 
 - **win rate**: the share of simulation windows where annual alpha is positive;
 - **alpha distribution**: p10 / median / p90 for annual alpha;
-- side-by-side consistency summaries for the theoretical and implementable periodic BtD rules.
+- side-by-side consistency summaries for the hindsight-low and trigger-rule versions of fixed-window BtD.
 
 This is useful because a strategy can have a positive average alpha but still rely on a small number of unusually favorable windows.
 
@@ -274,7 +274,7 @@ This is useful because a strategy can have a positive average alpha but still re
 - `config.py`: dataclasses, validation, YAML loading.
 - `data_loader.py`: API downloads, local file loading, CSV cache fallback.
 - `scheduling.py`: contribution schedules and fixed-window labels.
-- `strategies.py`: DCA plus theoretical and implementable BtD signal generation.
+- `strategies.py`: DCA plus peak-based and fixed-window BtD signal generation.
 - `portfolio.py`: capital allocation and wealth backtesting logic.
 - `analytics.py`: orchestration, comparisons, simulation sweep, raw exports.
 - `reporting.py`: base HTML reporting implementation.

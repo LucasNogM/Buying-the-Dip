@@ -90,7 +90,7 @@ class StrategyComparator:
 
 
 class SimulationRunner:
-    """Run periodic BtD simulations against DCA."""
+    """Run fixed-window BtD simulations against DCA."""
 
     def __init__(self, config: AppConfig) -> None:
         self.config = config
@@ -286,7 +286,7 @@ class SimulationRunner:
         data: pd.DataFrame,
         contribution_interval_days: int,
     ) -> tuple[StrategyOutput, StrategyOutput, StrategyOutput | None] | None:
-        """Run DCA, theoretical periodic BtD, and implementable periodic BtD."""
+        """Run DCA, hindsight-low fixed-window BtD, and drawdown-trigger fixed-window BtD."""
 
         simulation_config = self.config.simulation
         periodic_config = self.config.strategies.btd_periodic
@@ -610,7 +610,7 @@ class IndexAnalyzer:
         )
 
     def _run_original_btd(self, data: pd.DataFrame) -> StrategyOutput | None:
-        """Run the theoretical original BtD strategy."""
+        """Run the peak-based BtD hindsight-low strategy."""
 
         strategy_config = self.config.strategies.btd_original
         if not strategy_config.enabled:
@@ -632,7 +632,7 @@ class IndexAnalyzer:
         self,
         data: pd.DataFrame,
     ) -> StrategyOutput | None:
-        """Run the implementable original BtD strategy."""
+        """Run the peak-based BtD drawdown-trigger strategy."""
 
         strategy_config = self.config.strategies.btd_original
         if not strategy_config.enabled or not strategy_config.implementable_enabled:
@@ -655,7 +655,7 @@ class IndexAnalyzer:
         )
 
     def _run_periodic_btd(self, data: pd.DataFrame) -> StrategyOutput | None:
-        """Run the theoretical periodic BtD strategy."""
+        """Run the fixed-window BtD hindsight-low strategy."""
 
         strategy_config = self.config.strategies.btd_periodic
         if not strategy_config.enabled:
@@ -680,7 +680,7 @@ class IndexAnalyzer:
         self,
         data: pd.DataFrame,
     ) -> StrategyOutput | None:
-        """Run the implementable periodic BtD strategy."""
+        """Run the fixed-window BtD drawdown-trigger strategy."""
 
         strategy_config = self.config.strategies.btd_periodic
         if not strategy_config.enabled or not strategy_config.implementable_enabled:

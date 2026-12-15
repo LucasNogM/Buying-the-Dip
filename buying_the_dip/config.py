@@ -426,7 +426,7 @@ def _validate_strategy_config(config: BaseStrategyConfig) -> None:
 
 
 def _validate_original_btd_config(config: OriginalBTDConfig) -> None:
-    """Validate the original BtD settings."""
+    """Validate the peak-based BtD settings."""
 
     _validate_strategy_config(config)
     _validate_drawdown_threshold(
@@ -436,7 +436,7 @@ def _validate_original_btd_config(config: OriginalBTDConfig) -> None:
 
 
 def _validate_periodic_btd_config(config: PeriodicBTDConfig) -> None:
-    """Validate the periodic BtD settings."""
+    """Validate the fixed-window BtD settings."""
 
     _validate_strategy_config(config)
     if config.period_days <= 0:
@@ -451,7 +451,7 @@ def _validate_periodic_btd_config(config: PeriodicBTDConfig) -> None:
 
 
 def _validate_drawdown_threshold(value: float, field_name: str) -> None:
-    """Validate an implementable BtD drawdown threshold."""
+    """Validate a BtD drawdown-trigger threshold."""
 
     if not 0.0 < float(value) < 1.0:
         raise ConfigError(

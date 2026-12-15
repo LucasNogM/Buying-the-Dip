@@ -43,10 +43,10 @@ class DCAStrategy(BaseStrategy):
 
 
 class BuyTheDipOriginalStrategy(BaseStrategy):
-    """Theoretical original BtD strategy based on ex-post segment minima."""
+    """Peak-based BtD using the hindsight low within each all-time-high cycle."""
 
     def __init__(self) -> None:
-        super().__init__(name="BtD Original (Theoretical)")
+        super().__init__(name="Peak-based BtD (Hindsight low)")
 
     def generate_signal(self, data: pd.DataFrame) -> StrategySignal:
         """Generate the original buy-the-dip signal."""
@@ -75,14 +75,14 @@ class BuyTheDipOriginalStrategy(BaseStrategy):
 
 
 class BuyTheDipOriginalImplementableStrategy(BaseStrategy):
-    """Implementable original BtD strategy using an ATH drawdown trigger."""
+    """Peak-based BtD using a drawdown trigger from the latest all-time high."""
 
     def __init__(self, drawdown_threshold_pct: float) -> None:
-        super().__init__(name="BtD Original (Implementable)")
         self.drawdown_threshold_pct = float(drawdown_threshold_pct)
+        super().__init__(name=f"Peak-based BtD ({self.drawdown_threshold_pct:g}% trigger)")
 
     def generate_signal(self, data: pd.DataFrame) -> StrategySignal:
-        """Generate a live-executable original BtD signal."""
+        """Generate a peak-based BtD signal using the configured drawdown trigger."""
 
         price = data["price"].to_numpy(dtype=float)
         price_series = data["price"]
@@ -136,15 +136,15 @@ class BuyTheDipOriginalImplementableStrategy(BaseStrategy):
 
 
 class BuyTheDipPeriodicStrategy(BaseStrategy):
-    """Theoretical periodic BtD strategy based on ex-post window minima."""
+    """Fixed-window BtD using the hindsight low within each window."""
 
     def __init__(self, period_days: int, anchor: str) -> None:
-        super().__init__(name="BtD Periodic (Theoretical)")
+        super().__init__(name="Fixed-window BtD (Hindsight low)")
         self.period_days = period_days
         self.anchor = anchor
 
     def generate_signal(self, data: pd.DataFrame) -> StrategySignal:
-        """Generate the theoretical periodic buy-the-dip signal."""
+        """Generate a fixed-window BtD signal using each window low."""
 
         window_label = self.schedule_builder.build_window_labels(
             data=data,
@@ -164,7 +164,7 @@ class BuyTheDipPeriodicStrategy(BaseStrategy):
 
 
 class BuyTheDipPeriodicImplementableStrategy(BaseStrategy):
-    """Implementable periodic BtD using an in-window drawdown trigger."""
+    """Fixed-window BtD using an in-window drawdown trigger."""
 
     def __init__(
         self,
@@ -173,14 +173,14 @@ class BuyTheDipPeriodicImplementableStrategy(BaseStrategy):
         drawdown_threshold_pct: float,
         fallback_to_window_end: bool,
     ) -> None:
-        super().__init__(name="BtD Periodic (Implementable)")
         self.period_days = period_days
         self.anchor = anchor
         self.drawdown_threshold_pct = float(drawdown_threshold_pct)
+        super().__init__(name=f"Fixed-window BtD ({self.drawdown_threshold_pct:g}% trigger)")
         self.fallback_to_window_end = bool(fallback_to_window_end)
 
     def generate_signal(self, data: pd.DataFrame) -> StrategySignal:
-        """Generate a live-executable periodic BtD signal."""
+        """Generate a fixed-window BtD signal using the configured drawdown trigger."""
 
         window_label = self.schedule_builder.build_window_labels(
             data=data,
