@@ -161,6 +161,8 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
         figure_html = self._build_strategy_figures(result)
         simulation_html = self._build_simulation_section(result)
         symbol_html = html.escape(result.symbol) if result.symbol else "N/A"
+        reading_guide_html = self._build_index_reading_guide()
+        conclusions_html = self._build_index_conclusions(result)
 
         return f"""<!DOCTYPE html>
 <html lang="en">
@@ -185,6 +187,8 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
             </p>
             <div class="metrics-grid">{cards}</div>
         </section>
+
+        {reading_guide_html}
 
         <section class="panel">
             <div class="section-title-row">
@@ -226,6 +230,8 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
 
         {simulation_html}
 
+        {conclusions_html}
+
         <section class="panel footer-panel">
             <a class="button-link" href="{html.escape(home_file_name)}">&larr; Back to main report</a>
         </section>
@@ -236,6 +242,75 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
     </script>
 </body>
 </html>
+"""
+
+    @staticmethod
+    def _build_index_reading_guide() -> str:
+        """Explain the main performance numbers on each index report."""
+
+        return """
+<section class="panel reading-guide">
+    <div class="section-title-row"><h2>How to read these numbers</h2></div>
+    <div class="method-metric-grid">
+        <div><strong>Annualized return</strong><span>Adjusts return for elapsed time, which helps compare periods of different lengths.</span></div>
+        <div><strong>Alpha vs DCA</strong><span>The strategy's annualized return minus DCA's. Positive alpha favors BtD; negative alpha favors DCA.</span></div>
+        <div><strong>Simulation win rate</strong><span>Share of tested windows with positive annual alpha. It describes these historical tests, not the probability of future gains.</span></div>
+        <div><strong>Hindsight low vs trigger</strong><span>The hindsight low uses future prices in the completed window or cycle. Trigger rules use information available on the buy date.</span></div>
+    </div>
+</section>
+"""
+
+    def _build_index_conclusions(self, result: IndexAnalysisResult) -> str:
+        """Build concise, index-specific conclusions from the reported results."""
+
+        conclusions: list[str] = []
+        comparisons = (
+            (
+                "Peak-based BtD (Hindsight low)",
+                result.original_vs_dca.annual_alpha
+                if result.original_vs_dca is not None
+                else None,
+            ),
+            (
+                "Fixed-window BtD (Hindsight low)",
+                result.periodic_vs_dca.annual_alpha
+                if result.periodic_vs_dca is not None
+                else None,
+            ),
+        )
+        for label, alpha in comparisons:
+            if alpha is None or not np.isfinite(alpha):
+                message = f"{label}: annualized alpha versus DCA was unavailable for this index."
+            else:
+                outcome = "outperformed" if alpha > 0 else "underperformed" if alpha < 0 else "matched"
+                message = (
+                    f"{label} {outcome} DCA by "
+                    f"{html.escape(self._format_percent_or_na(abs(float(alpha))))} annualized "
+                    "over the full historical sample."
+                )
+            conclusions.append(f"<li>{message}</li>")
+
+        consistency = self._overall_consistency_metrics(
+            result.simulation,
+            "annual_alpha_implementable",
+        )
+        win_rate = consistency.get("win_rate")
+        if win_rate is None or not np.isfinite(win_rate):
+            simulation_message = "The fixed-window trigger win rate was unavailable for the tested windows."
+        else:
+            simulation_message = (
+                "The fixed-window trigger beat DCA in "
+                f"{html.escape(self._format_percent_or_na(float(win_rate)))} of simulated windows; "
+                "the rate can vary with the contribution interval and horizon."
+            )
+        conclusions.append(f"<li>{simulation_message}</li>")
+        items = "\n".join(conclusions)
+        return f"""
+<section class="panel index-conclusions">
+    <div class="section-title-row"><h2>Conclusions</h2></div>
+    <p class="muted">These findings summarize this index's full-history comparison and rolling simulations.</p>
+    <ul class="conclusion-list">{items}</ul>
+</section>
 """
 
     def _build_methodology_section(self) -> str:
@@ -254,91 +329,54 @@ class HtmlReportBuilder(BaseHtmlReportBuilder):
         )
         simulation_start_windows = self.config.simulation.window_count
         return f"""
-<div class="methodology-grid">
-    <article class="method-card">
-        <h3>1. Simulation design</h3>
-        <p>
-            The robustness sweep varies contribution intervals of <strong>{html.escape(simulation_intervals)} days</strong>
-            and investment horizons of <strong>{html.escape(simulation_horizons)} years</strong>.
-            For each interval and horizon, it evaluates up to <strong>{simulation_start_windows}</strong>
-            start windows across each index's available history.
-        </p>
-        <p>
-            A period is the spacing between contributions. A horizon is the length of one
-            simulated investment window.
-        </p>
+<div class="method-flow">
+    <article class="method-stage">
+        <div class="method-stage-heading">
+            <span class="method-stage-number">01</span>
+            <div><p class="method-stage-kicker">Simulation design</p>
+                <h3>Set the experiments before comparing strategies</h3>
+                <p>For each index, rolling simulations vary the contribution schedule, the investment horizon, and the historical start date.</p>
+            </div>
+        </div>
+        <div class="method-facts">
+            <div><span>Contribution spacing</span><strong>{html.escape(simulation_intervals)} days</strong></div>
+            <div><span>Investment horizon</span><strong>{html.escape(simulation_horizons)} years</strong></div>
+            <div><span>Start points</span><strong>Up to {simulation_start_windows} per setting</strong></div>
+        </div>
+        <p class="method-stage-note">A horizon is the length of one simulated investment window. The data uses each index's available daily closing prices; dates are sorted, duplicates removed, and missing or non-positive prices excluded.</p>
     </article>
 
-    <article class="method-card">
-        <h3>2. Data preparation</h3>
-        <p>
-            Each index uses its available daily closing-price history. Dates are parsed and
-            sorted, duplicate dates are removed, and missing or non-positive prices are excluded.
-            Each analysis uses the available start and end dates for that index.
-        </p>
+    <article class="method-stage">
+        <div class="method-stage-heading">
+            <span class="method-stage-number">02</span>
+            <div><p class="method-stage-kicker">Investment rules</p>
+                <h3>Use DCA as the baseline; vary how BtD chooses a buy date</h3>
+                <p>DCA invests every <strong>{html.escape(str(dca_period))}</strong> at <strong>{html.escape(str(dca_anchor))}</strong>. The same contribution schedule is then evaluated under two BtD families.</p>
+            </div>
+        </div>
+        <div class="method-rule-matrix" role="table" aria-label="Buying the Dip strategy rules">
+            <div class="method-rule-cell method-rule-head" role="columnheader">Strategy family</div><div class="method-rule-cell method-rule-head" role="columnheader">Hindsight low</div><div class="method-rule-cell method-rule-head" role="columnheader">{peak_threshold * 100:g}% trigger</div>
+            <div class="method-rule-cell method-rule-family" role="rowheader">Peak-based BtD</div><div class="method-rule-cell">Selects the lowest close between successive all-time highs. That low is known only after the cycle ends.</div><div class="method-rule-cell">Buys at the first close at least <strong>{peak_threshold * 100:g}% below the latest all-time high</strong>.</div>
+            <div class="method-rule-cell method-rule-family" role="rowheader">Fixed-window BtD</div><div class="method-rule-cell">Selects the lowest close in each completed <strong>{periodic_window}-day window</strong>; this is a hindsight reference.</div><div class="method-rule-cell">Buys at the first close at least <strong>{window_threshold * 100:g}% below the window's running high</strong>, or at the window end if no trigger occurs.</div>
+        </div>
+        <p class="method-stage-note">In linear cash mode, capital accrues between contribution dates. Cash not yet invested remains idle and does not earn the index return.</p>
     </article>
 
-    <article class="method-card">
-        <h3>3. DCA baseline and contributions</h3>
-        <p>
-            DCA contributes every <strong>{html.escape(str(dca_period))}</strong> at
-            <strong>{html.escape(str(dca_anchor))}</strong>. Its linear cash mode accrues
-            capital between contribution dates; uninvested cash stays idle until the next
-            scheduled investment and does not earn the index return.
-        </p>
-    </article>
-
-    <article class="method-card">
-        <h3>4. Peak-based BtD: Hindsight low</h3>
-        <p>
-            The price history is divided into cycles between successive all-time highs.
-            After each cycle is complete, the rule selects its lowest daily close and allocates
-            the available capital there. The cycle low is only known afterward, so this is a
-            hindsight reference.
-        </p>
-    </article>
-
-    <article class="method-card">
-        <h3>5. Peak-based BtD: {peak_threshold * 100:g}% trigger</h3>
-        <p>
-            The rule tracks the latest all-time high and buys on the first subsequent close
-            that is at least <strong>{peak_threshold * 100:g}%</strong> below that high.
-            It uses only information available on the decision date and does not wait for the
-            later cycle low.
-        </p>
-    </article>
-
-    <article class="method-card">
-        <h3>6. Fixed-window BtD: Hindsight low</h3>
-        <p>
-            Time is divided into fixed windows of <strong>{periodic_window} days</strong> in the
-            main backtest. Once a window ends, the rule selects its lowest daily close and
-            allocates the contribution there. This is also a hindsight reference.
-        </p>
-    </article>
-
-    <article class="method-card">
-        <h3>7. Fixed-window BtD: {window_threshold * 100:g}% trigger</h3>
-        <p>
-            Within each fixed window, the rule tracks the running high and buys at the first
-            close that is at least <strong>{window_threshold * 100:g}%</strong> below it. If the
-            threshold is not reached, it buys at the window end. Cash is available on scheduled
-            contribution dates rather than accruing continuously.
-        </p>
-    </article>
-
-    <article class="method-card">
-        <h3>8. Comparing results</h3>
-        <p>
-            Visible wealth includes invested holdings and any idle cash. Total return compares
-            final visible wealth with capital made available; annualized return adjusts for the
-            length of each period. Alpha is strategy return minus DCA return. The trigger-rule
-            gap is trigger-rule return minus hindsight-low return.
-        </p>
-        <p>
-            In the simulations, win rate is the share of windows with positive annual alpha.
-            The p10 / median / p90 values show how results vary across those windows.
-        </p>
+    <article class="method-stage">
+        <div class="method-stage-heading">
+            <span class="method-stage-number">03</span>
+            <div><p class="method-stage-kicker">Comparing results</p>
+                <h3>Read performance and consistency together</h3>
+                <p>Full-history backtests show the outcome over the observed period; rolling simulations show how it changes across start dates and horizons.</p>
+            </div>
+        </div>
+        <div class="method-metric-grid">
+            <div><strong>Visible wealth &amp; total return</strong><span>Includes invested holdings and idle cash; total return is measured against capital made available.</span></div>
+            <div><strong>Annualized return &amp; alpha</strong><span>Annualized return adjusts for elapsed time. Alpha is the strategy return minus DCA return.</span></div>
+            <div><strong>Trigger-rule gap</strong><span>Trigger-rule return minus hindsight-low return within the same strategy family.</span></div>
+            <div><strong>Win rate &amp; p10 / median / p90</strong><span>Win rate is the share of simulated windows with positive annual alpha; percentiles show the spread.</span></div>
+        </div>
+        <p class="method-stage-note"><strong>Interpretation:</strong> hindsight lows are optimistic references. Trigger rules use information available at the time. Results depend on the historical sample and assumptions, and do not guarantee future performance.</p>
     </article>
 </div>
 """

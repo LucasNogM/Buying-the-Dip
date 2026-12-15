@@ -1340,6 +1340,148 @@ h4 {
     font-family: "Courier New", Courier, monospace;
     color: #bfdbfe;
 }
+.method-flow {
+    display: grid;
+    gap: 14px;
+    margin-top: 16px;
+}
+.method-stage {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(17, 28, 50, 0.84), rgba(10, 15, 28, 0.84));
+}
+.method-stage-heading {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 13px;
+    align-items: start;
+}
+.method-stage-number {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: rgba(96, 165, 250, 0.14);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+}
+.method-stage-kicker {
+    margin: 0 0 3px;
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+.method-stage-heading h3 {
+    margin: 0 0 4px;
+    color: var(--heading);
+    font-size: 17px;
+}
+.method-stage-heading p:last-child,
+.method-stage-note {
+    color: var(--muted);
+    font-size: 13px;
+}
+.method-stage-heading p:last-child {
+    margin: 0;
+}
+.method-facts,
+.method-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin: 16px 0 0 51px;
+}
+.method-facts > div,
+.method-metric-grid > div {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: rgba(2, 6, 23, 0.38);
+}
+.method-facts span,
+.method-facts strong,
+.method-metric-grid strong,
+.method-metric-grid span {
+    display: block;
+}
+.method-facts span {
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.method-facts strong,
+.method-metric-grid strong {
+    color: var(--heading);
+    font-size: 13px;
+}
+.method-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.method-metric-grid span {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.method-rule-matrix {
+    display: grid;
+    grid-template-columns: 150px repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin: 16px 0 0 51px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--border);
+}
+.method-rule-cell {
+    min-width: 0;
+    padding: 12px 14px;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.method-rule-head {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+.method-rule-family {
+    color: var(--heading);
+    font-weight: 700;
+}
+.method-rule-cell strong,
+.method-stage-note strong {
+    color: var(--heading);
+}
+.method-stage-note {
+    margin: 12px 0 0 51px;
+    font-size: 12px;
+    line-height: 1.55;
+}
+.conclusion-list {
+    display: grid;
+    gap: 0;
+    padding: 0;
+    margin: 12px 0 0;
+    list-style: none;
+}
+.conclusion-list li {
+    padding: 11px 0;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+}
 .figure-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
@@ -1453,9 +1595,40 @@ h4 {
     .figure-grid {
         grid-template-columns: 1fr;
     }
+    .method-facts,
+    .method-metric-grid,
+    .method-rule-matrix,
+    .method-stage-note {
+        margin-left: 0;
+    }
+    .method-facts {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
     .image-modal-content {
         width: min(98vw, 98vw);
         padding: 14px;
+    }
+}
+@media (max-width: 620px) {
+    .method-stage {
+        padding: 15px;
+    }
+    .method-stage-heading {
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 10px;
+    }
+    .method-stage-number {
+        width: 28px;
+        height: 28px;
+    }
+    .method-facts {
+        grid-template-columns: 1fr;
+    }
+    .method-metric-grid {
+        grid-template-columns: 1fr;
+    }
+    .method-rule-matrix {
+        grid-template-columns: 112px repeat(2, minmax(155px, 1fr));
     }
 }
 """
