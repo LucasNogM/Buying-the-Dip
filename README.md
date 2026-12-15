@@ -657,6 +657,16 @@ The main HTML page contains:
 - an optional normalized price chart covering all configured indices;
 - a concise but complete **Methodology** section.
 
+### Interactive index report template
+
+The dedicated index pages share `templates/index-report.html`, `assets/index-report.css`, and `assets/index-report.js`. Their compact source data lives under `data/reports/<index>/`. Rebuild all seven pages after changing the template or report data with:
+
+```powershell
+.venv\Scripts\python.exe scripts\build_index_reports.py
+```
+
+Each page loads its summary first, then fetches historical and simulation data as those sections approach the viewport. The complete window table loads when opened; downloads retain the full data.
+
 ### Dedicated index pages
 
 Each index page contains:

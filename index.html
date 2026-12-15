@@ -72,8 +72,8 @@
       <div class="method-flow">
         <article class="method-stage">
           <div class="stage-heading"><span class="stage-number">01</span><div><p class="stage-kicker">Simulation design</p><h3>Define the experiments first</h3><p>Each market history is tested through rolling investment windows. We vary how often contributions arrive, how long each investment runs, and where it starts.</p></div></div>
-          <div class="experiment-rail"><div class="experiment-item"><span>Contribution spacing</span><strong>15-120 days</strong></div><div class="experiment-item"><span>Investment horizon</span><strong>1-20 years</strong></div><div class="experiment-item"><span>Start dates</span><strong>5 windows per setting</strong></div></div>
-          <p class="method-note">The available daily closing-price series is cleaned for duplicate dates and invalid prices. Each market keeps its own historical date range.</p>
+          <div class="experiment-rail"><div class="experiment-item"><span>Contribution spacing</span><strong>15-120 days</strong></div><div class="experiment-item"><span>Investment horizon</span><strong>1-20 years</strong></div><div class="experiment-item"><span>Start dates</span><strong>5 evenly spaced windows per setting</strong></div></div>
+          <p class="method-note">The available daily closing-price series is cleaned for duplicate dates and invalid prices. Each market keeps its own historical date range. For each investment horizon, five start dates are spaced evenly from the first eligible observation to the latest start that fits the full horizon.</p>
         </article>
         <article class="method-stage">
           <div class="stage-heading"><span class="stage-number">02</span><div><p class="stage-kicker">Investment rules</p><h3>Compare two BtD families with the same reference rules</h3><p>Periodic DCA is the baseline: monthly contributions are invested at month end. BtD changes the purchase timing.</p></div></div>

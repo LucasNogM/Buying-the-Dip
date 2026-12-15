@@ -1,0 +1,79 @@
+[
+  {
+    "slug": "ibovespa",
+    "name": "Ibovespa",
+    "region": "Brazil",
+    "market_adjective": "Brazilian",
+    "symbol": "^BVSP",
+    "start": "1994-07-04",
+    "end": "2026-03-20",
+    "window_count": 780,
+    "aggregate_count": 156
+  },
+  {
+    "slug": "s-p-500",
+    "name": "S&P 500",
+    "region": "United States",
+    "market_adjective": "U.S.",
+    "symbol": "^GSPC",
+    "start": "1950-01-03",
+    "end": "2026-03-20",
+    "window_count": 780,
+    "aggregate_count": 156
+  },
+  {
+    "slug": "dow-jones",
+    "name": "Dow Jones",
+    "region": "United States",
+    "market_adjective": "U.S.",
+    "symbol": "^DJI",
+    "start": "1950-01-03",
+    "end": "2026-03-20",
+    "window_count": 780,
+    "aggregate_count": 156
+  },
+  {
+    "slug": "nasdaq-composite",
+    "name": "Nasdaq Composite",
+    "region": "United States",
+    "market_adjective": "U.S.",
+    "symbol": "^IXIC",
+    "start": "1950-01-03",
+    "end": "2026-03-20",
+    "window_count": 780,
+    "aggregate_count": 156
+  },
+  {
+    "slug": "stoxx-europe-600",
+    "name": "STOXX Europe 600",
+    "region": "Europe",
+    "market_adjective": "European",
+    "symbol": "^STOXX",
+    "start": "2004-05-01",
+    "end": "2026-03-20",
+    "window_count": 780,
+    "aggregate_count": 156
+  },
+  {
+    "slug": "nikkei-225",
+    "name": "Nikkei 225",
+    "region": "Japan",
+    "market_adjective": "Japanese",
+    "symbol": "^N225",
+    "start": "1950-01-04",
+    "end": "2026-03-19",
+    "window_count": 780,
+    "aggregate_count": 156
+  },
+  {
+    "slug": "shanghai-composite",
+    "name": "Shanghai Composite",
+    "region": "China",
+    "market_adjective": "Chinese",
+    "symbol": "000001.SS",
+    "start": "1990-12-19",
+    "end": "2026-03-20",
+    "window_count": 780,
+    "aggregate_count": 156
+  }
+]
